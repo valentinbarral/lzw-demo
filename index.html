@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algoritmo LZW - Demo Interactiva</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-text">
+                    <h1 data-i18n="title">📚 Algoritmo LZW - Demostración Interactiva</h1>
+                    <p class="subtitle" data-i18n="subtitle">Visualiza paso a paso cómo funciona el algoritmo de compresión Lempel-Ziv-Welch</p>
+                </div>
+                <div class="language-selector">
+                    <select id="langSelector" class="lang-select">
+                        <option value="en">English</option>
+                        <option value="es" selected>Español</option>
+                        <option value="gl">Galego</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Sidebar izquierdo -->
+            <aside class="sidebar">
+                <!-- Panel de entrada -->
+                <section class="input-section card">
+                    <h2 data-i18n="inputTitle">Entrada</h2>
+                    <div class="input-group">
+                        <label for="inputText" data-i18n="inputLabel">Texto a comprimir:</label>
+                        <input type="text" id="inputText" value="TOBEORNOTTOBEORNOT#" data-i18n-placeholder="inputPlaceholder">
+                        <button id="startBtn" class="btn btn-primary" data-i18n="startBtn">Iniciar Compresión</button>
+                    </div>
+                </section>
+
+                <!-- Controles de navegación -->
+                <section class="controls-section card">
+                    <h2 data-i18n="controlsTitle">Controles</h2>
+                    <div class="controls">
+                        <button id="resetBtn" class="btn btn-secondary" disabled><span data-i18n="resetBtn">🔄 Reiniciar</span></button>
+                        <button id="prevBtn" class="btn btn-secondary" disabled><span data-i18n="prevBtn">⬅️ Anterior</span></button>
+                        <button id="nextBtn" class="btn btn-secondary" disabled><span data-i18n="nextBtn">➡️ Siguiente</span></button>
+                        <button id="autoPlayBtn" class="btn btn-secondary" disabled><span id="autoPlayBtnText" data-i18n="autoBtn">▶️ Auto</span></button>
+                    </div>
+                    <div class="step-info">
+                        <span id="stepCounter">Paso: 0 / 0</span>
+                    </div>
+                </section>
+
+                <!-- Explicación -->
+                <section class="info-section card">
+                    <h2 data-i18n="infoTitle">ℹ️ Sobre LZW</h2>
+                    <div class="info-content">
+                        <p data-i18n-html="infoText"><strong>LZW</strong> es un algoritmo de compresión sin pérdida que construye dinámicamente un diccionario de secuencias.</p>
+                        <h3 data-i18n="infoSubtitle">Funcionamiento:</h3>
+                        <ol>
+                            <li data-i18n-html="infoStep1"><strong>Inicialización:</strong> El diccionario comienza con caracteres individuales</li>
+                            <li data-i18n-html="infoStep2"><strong>Procesamiento:</strong> Busca la secuencia más larga en el diccionario</li>
+                            <li data-i18n-html="infoStep3"><strong>Emisión:</strong> Emite el código y añade nueva secuencia al diccionario</li>
+                            <li data-i18n-html="infoStep4"><strong>Expansión:</strong> Aumenta bits cuando crece el diccionario</li>
+                        </ol>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- Contenido principal -->
+            <div class="content-area">
+            <!-- Visualización del proceso -->
+            <section class="visualization-section">
+                <!-- Texto con posición actual -->
+                <div class="card text-display">
+                    <h2 data-i18n="textTitle">Texto de Entrada</h2>
+                    <div id="textDisplay" class="text-content">
+                        <span class="text-placeholder" data-i18n="textPlaceholder">Introduce un texto y presiona "Iniciar Compresión"</span>
+                    </div>
+                    <div class="legend">
+                        <span class="legend-item"><span class="legend-color processed"></span> <span data-i18n="legendProcessed">Procesado</span></span>
+                        <span class="legend-item"><span class="legend-color current"></span> <span data-i18n="legendCurrent">Actual</span></span>
+                        <span class="legend-item"><span class="legend-color pending"></span> <span data-i18n="legendPending">Pendiente</span></span>
+                    </div>
+                </div>
+
+                <div class="vis-row">
+                    <!-- Estado actual -->
+                    <div class="card current-state">
+                        <h2 data-i18n="stateTitle">Estado Actual</h2>
+                        <div class="state-grid">
+                            <div class="state-item">
+                                <label data-i18n="bufferLabel">Buffer (w):</label>
+                                <span id="currentBuffer" class="value">-</span>
+                            </div>
+                            <div class="state-item">
+                                <label data-i18n="charLabel">Carácter actual (K):</label>
+                                <span id="currentChar" class="value">-</span>
+                            </div>
+                            <div class="state-item">
+                                <label data-i18n="sequenceLabel">Secuencia candidata (wK):</label>
+                                <span id="currentSequence" class="value">-</span>
+                            </div>
+                            <div class="state-item">
+                                <label data-i18n="inDictLabel">¿En diccionario?</label>
+                                <span id="inDictionary" class="value">-</span>
+                            </div>
+                            <div class="state-item full-width">
+                                <label data-i18n="actionLabel">Acción:</label>
+                                <span id="currentAction" class="value action-text">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diccionario -->
+                    <div class="card dictionary-card">
+                        <h2 data-i18n="dictTitle">Diccionario</h2>
+                        <div class="bits-info">
+                            <span id="bitsInfo" data-i18n-html="bitsInfo">Bits por código: <strong id="currentBits">5</strong></span>
+                        </div>
+                        <div id="dictionaryDisplay" class="dictionary-table-container">
+                            <table class="dictionary-table">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="dictCodeHeader">Código</th>
+                                        <th data-i18n="dictBinaryHeader">Binario</th>
+                                        <th data-i18n="dictEntryHeader">Entrada</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dictionaryBody">
+                                    <tr>
+                                        <td colspan="3" class="empty-message" data-i18n="dictEmptyMsg">El diccionario se construirá paso a paso</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Salida (códigos emitidos) -->
+                <div class="card output-card">
+                    <h2 data-i18n="outputTitle">Códigos Emitidos</h2>
+                    <div id="outputDisplay" class="output-list">
+                        <div class="empty-message" data-i18n="outputEmptyMsg">Los códigos aparecerán aquí durante la compresión</div>
+                    </div>
+                    <div class="compression-stats">
+                        <div class="stat-item">
+                            <label data-i18n="statTotalCodes">Total de códigos:</label>
+                            <span id="totalCodes">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <label data-i18n="statOriginalSize">Tamaño original:</label>
+                            <span id="originalSize">0 bits</span>
+                        </div>
+                        <div class="stat-item">
+                            <label data-i18n="statCompressedSize">Tamaño comprimido:</label>
+                            <span id="compressedSize">0 bits</span>
+                        </div>
+                        <div class="stat-item">
+                            <label data-i18n="statCompressionRatio">Ratio de compresión:</label>
+                            <span id="compressionRatio">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div> <!-- fin content-area -->
+        </div> <!-- fin main-content -->
+
+        <footer>
+            <p><span data-i18n="footerText">Demo educativa del algoritmo LZW | Creado por Valentín Barral</span> | <span data-i18n="footerLicense">Licencia CC BY 4.0</span></p>
+        </footer>
+    </div>
+
+    <script src="i18n.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
+
