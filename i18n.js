@@ -252,14 +252,14 @@ const translations = {
 // i18n utility class
 class I18n {
     constructor() {
-        this.currentLang = localStorage.getItem('lzw-lang') || 'es';
+        this.currentLang = localStorage.getItem('lang') || 'es';
         this.translations = translations;
     }
     
     setLanguage(lang) {
         if (this.translations[lang]) {
             this.currentLang = lang;
-            localStorage.setItem('lzw-lang', lang);
+            localStorage.setItem('lang', lang);
             return true;
         }
         return false;
